@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: issue-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: issue-backend
+  template:
+    metadata:
+      labels:
+        app: issue-backend
+    spec:
+      containers:
+        - name: backend
+          image: zeuss212/issue-backend:1.0.0
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://issue-mysql-svc:3306/issue_tracker?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: MYSQL_ROOT_PASSWORD
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: issue-backend-svc
+spec:
+  selector:
+    app: issue-backend
+  ports:
+    - port: 8080
+      targetPort: 8080
